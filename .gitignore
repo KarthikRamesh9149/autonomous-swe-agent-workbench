@@ -16,6 +16,7 @@ coverage/
 *.pyc
 *.sqlite3
 *.db
+*.egg-info/
 evals/reports/*.tmp
 backend/.coverage
 frontend/.turbo
