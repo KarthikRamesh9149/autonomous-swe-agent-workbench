@@ -15,3 +15,4 @@
 - Human approval is required before final acceptance.
 - No API keys are committed.
 - Commit history is meaningful.
+- Repository hygiene check excludes local `.env` and scans committed files for accidental keys or out-of-scope platform references.
