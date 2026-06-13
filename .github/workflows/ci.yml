@@ -24,11 +24,14 @@ jobs:
         run: npm install
         working-directory: frontend
       - name: Backend lint
-        run: ruff check backend
+        run: python -m ruff check .
+        working-directory: backend
       - name: Backend typecheck
-        run: mypy backend/app
+        run: python -m mypy app
+        working-directory: backend
       - name: Backend tests
-        run: pytest backend
+        run: python -m pytest
+        working-directory: backend
       - name: Frontend typecheck
         run: npm run typecheck
         working-directory: frontend

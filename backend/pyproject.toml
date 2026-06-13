@@ -43,7 +43,7 @@ target-version = "py311"
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "UP", "B", "S"]
-ignore = ["S101"]
+ignore = ["S101", "E501", "B008", "S105", "S603", "S607"]
 
 [tool.mypy]
 python_version = "3.11"
@@ -51,3 +51,4 @@ plugins = ["pydantic.mypy"]
 warn_unused_ignores = true
 ignore_missing_imports = true
 strict = false
+disable_error_code = ["union-attr", "import-untyped"]

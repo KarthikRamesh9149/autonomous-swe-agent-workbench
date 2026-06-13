@@ -8,9 +8,8 @@ Create Date: 2026-06-14
 from collections.abc import Sequence
 
 from alembic import op
-
-from app.db.base import Base
 from app.db import models  # noqa: F401
+from app.db.base import Base
 
 revision: str = "0001_initial_schema"
 down_revision: str | None = None

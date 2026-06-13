@@ -4,7 +4,17 @@ from fastapi import APIRouter, Depends, HTTPException
 
 from app.agents.workflow import run_agent
 from app.api.deps import CurrentUser, Db, require_permission
-from app.db.models import AgentRun, AgentStep, Patch, Repository, ReviewDecision, SecurityRun, Task, TaskEvent, TestRun
+from app.db.models import (
+    AgentRun,
+    AgentStep,
+    Patch,
+    Repository,
+    ReviewDecision,
+    SecurityRun,
+    Task,
+    TaskEvent,
+    TestRun,
+)
 from app.sandbox.runner import run_command
 from app.schemas.api import ReviewRequest, TaskCreate, TaskOut, TaskUpdate
 from app.security.secret_scan_cli import scan as secret_scan

@@ -4,9 +4,9 @@ from passlib.context import CryptContext
 from sqlalchemy.orm import Session
 
 from app.core.config import get_settings
+from app.db.base import Base
 from app.db.models import Repository, User
 from app.db.session import SessionLocal, engine
-from app.db.base import Base
 from app.services.repo_scanner import scan_repository
 
 pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")

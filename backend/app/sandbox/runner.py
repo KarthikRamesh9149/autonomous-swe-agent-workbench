@@ -81,4 +81,12 @@ def run_command(repo_path: Path, command: str, dry_run: bool = False) -> Command
         return CommandResult(command=command, status="passed" if proc.returncode == 0 else "failed", exit_code=proc.returncode, stdout=stdout, stderr=stderr, duration_ms=duration)
     except subprocess.TimeoutExpired as exc:
         duration = int((time.perf_counter() - start) * 1000)
-        return CommandResult(command=command, status="timeout", exit_code=124, stdout=redact((exc.stdout or "")[: settings.sandbox_max_output_bytes]), stderr="Command timed out", duration_ms=duration)
+        timeout_stdout = exc.stdout.decode() if isinstance(exc.stdout, bytes) else (exc.stdout or "")
+        return CommandResult(
+            command=command,
+            status="timeout",
+            exit_code=124,
+            stdout=redact(timeout_stdout[: settings.sandbox_max_output_bytes]),
+            stderr="Command timed out",
+            duration_ms=duration,
+        )

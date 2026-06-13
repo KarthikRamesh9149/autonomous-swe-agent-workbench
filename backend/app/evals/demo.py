@@ -1,7 +1,7 @@
 import json
 import sys
 
-from app.evals.runner import score_case, load_cases
+from app.evals.runner import load_cases, score_case
 
 
 def main() -> None:
