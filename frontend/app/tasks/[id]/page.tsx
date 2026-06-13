@@ -4,8 +4,9 @@ import { tasks } from "../../../lib/mockData";
 
 const tabs = ["plan", "files", "trace", "diff", "tests", "repair-loops", "security", "pr-summary", "review"];
 
-export default function TaskDetail({ params }: { params: { id: string } }) {
-  const task = tasks.find((item) => item.id === params.id) ?? tasks[0];
+export default async function TaskDetail({ params }: { params: Promise<{ id: string }> }) {
+  const resolvedParams = await params;
+  const task = tasks.find((item) => item.id === resolvedParams.id) ?? tasks[0];
   return (
     <section>
       <PageHeader title={task.title} description={task.description} />

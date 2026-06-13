@@ -1,8 +1,9 @@
 import { PageHeader } from "../../../components/PageHeader";
 import { repositories } from "../../../lib/mockData";
 
-export default function RepositoryDetail({ params }: { params: { id: string } }) {
-  const repo = repositories.find((item) => item.id === params.id) ?? repositories[0];
+export default async function RepositoryDetail({ params }: { params: Promise<{ id: string }> }) {
+  const resolvedParams = await params;
+  const repo = repositories.find((item) => item.id === resolvedParams.id) ?? repositories[0];
   return (
     <section>
       <PageHeader title={repo.name} description="Repository scan, file explorer, commands, and recent tasks." />
