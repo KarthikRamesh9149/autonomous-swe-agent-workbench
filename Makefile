@@ -3,7 +3,7 @@ PIP ?= python -m pip
 BACKEND := backend
 FRONTEND := frontend
 
-.PHONY: up down logs migrate seed reset-demo-repos backend-test backend-lint backend-typecheck frontend-install frontend-typecheck frontend-build demo-agent-checkout demo-agent-fastapi evals quality-gate security-scan secret-scan verify
+.PHONY: up down logs migrate seed reset-demo-repos backend-test backend-lint backend-typecheck frontend-install frontend-typecheck frontend-build demo-agent-checkout demo-agent-fastapi evals quality-gate security-scan secret-scan openai-smoke verify
 
 up:
 	docker compose up --build
@@ -58,5 +58,8 @@ secret-scan:
 
 security-scan: secret-scan
 	cd $(BACKEND) && $(PYTHON) -m app.security.local_security_scan ..
+
+openai-smoke:
+	cd $(BACKEND) && $(PYTHON) -m app.agents.openai_smoke
 
 verify: backend-lint backend-typecheck backend-test frontend-typecheck frontend-build demo-agent-checkout evals security-scan quality-gate

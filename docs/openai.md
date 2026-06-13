@@ -15,3 +15,11 @@ OPENAI_REVIEW_MODEL=gpt-5-mini
 ```
 
 Structured outputs are requested as JSON. The app stores summaries, latency, token/cost placeholders, and artifacts without exposing chain-of-thought.
+
+Run a local smoke check after adding a key:
+
+```bash
+make openai-smoke
+```
+
+The command prints the structured model response but never prints the API key.
