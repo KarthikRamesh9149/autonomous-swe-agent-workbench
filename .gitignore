@@ -20,5 +20,6 @@ coverage/
 evals/reports/*.tmp
 backend/.coverage
 frontend/.turbo
+frontend/tsconfig.tsbuildinfo
 workspace-runs/
 security-scans/

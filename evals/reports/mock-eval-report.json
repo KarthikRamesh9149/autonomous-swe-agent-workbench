@@ -1,0 +1,73 @@
+{
+  "passed": true,
+  "metrics": {
+    "issue_resolution_rate": 1.0,
+    "test_pass_rate": 1.0,
+    "regression_failure_rate": 0,
+    "security_scan_pass_rate": 1.0,
+    "human_approval_rate": 0,
+    "cost_per_successful_patch": 0
+  },
+  "cases": [
+    {
+      "task_name": "checkout_discount_tax",
+      "repo_name": "nextjs-checkout-buggy",
+      "issue_title": "Checkout total is wrong when discount and tax are both applied.",
+      "status": "passed",
+      "passed": true,
+      "metrics": {
+        "patch_quality_score": 0.88,
+        "security_score": 1.0,
+        "cost_score": 1.0,
+        "latency_score": 0.95,
+        "repair_loop_count": 0,
+        "expected_files_changed": 2
+      }
+    },
+    {
+      "task_name": "data_pipeline_csv_quotes",
+      "repo_name": "python-data-pipeline-buggy",
+      "issue_title": "CSV parser fails on quoted commas.",
+      "status": "passed",
+      "passed": true,
+      "metrics": {
+        "patch_quality_score": 0.88,
+        "security_score": 1.0,
+        "cost_score": 1.0,
+        "latency_score": 0.95,
+        "repair_loop_count": 0,
+        "expected_files_changed": 2
+      }
+    },
+    {
+      "task_name": "fastapi_todo_update",
+      "repo_name": "fastapi-todo-buggy",
+      "issue_title": "PUT todo does not persist completed=true.",
+      "status": "passed",
+      "passed": true,
+      "metrics": {
+        "patch_quality_score": 0.88,
+        "security_score": 1.0,
+        "cost_score": 1.0,
+        "latency_score": 0.95,
+        "repair_loop_count": 0,
+        "expected_files_changed": 1
+      }
+    },
+    {
+      "task_name": "react_empty_chart",
+      "repo_name": "react-dashboard-buggy",
+      "issue_title": "Chart crashes with an empty dataset.",
+      "status": "passed",
+      "passed": true,
+      "metrics": {
+        "patch_quality_score": 0.88,
+        "security_score": 1.0,
+        "cost_score": 1.0,
+        "latency_score": 0.95,
+        "repair_loop_count": 0,
+        "expected_files_changed": 2
+      }
+    }
+  ]
+}
