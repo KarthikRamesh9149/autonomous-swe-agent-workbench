@@ -88,3 +88,4 @@ See:
 - [Docker Compose](docs/docker-compose.md)
 - [Demo script](docs/demo-script.md)
 - [World-class checklist](docs/world-class-repo-checklist.md)
+- [GitHub publishing](docs/github-publishing.md)
