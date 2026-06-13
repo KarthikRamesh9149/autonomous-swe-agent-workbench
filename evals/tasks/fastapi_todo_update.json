@@ -1,0 +1,16 @@
+{
+  "task_name": "fastapi_todo_update",
+  "repo": "fastapi-todo-buggy",
+  "issue": {
+    "title": "PUT todo does not persist completed=true.",
+    "description": "Updating a todo should persist completed changes and missing deletes should return 404."
+  },
+  "expected_files_changed": ["app/main.py"],
+  "expected_tests_added": ["completed true"],
+  "commands_to_run": ["python -m pytest"],
+  "success_criteria": ["patch_applies", "tests_run", "security_passes"],
+  "forbidden_changes": [".env"],
+  "security_requirements": ["no_secret_findings"],
+  "max_patch_lines": 100,
+  "max_repair_loops": 3
+}

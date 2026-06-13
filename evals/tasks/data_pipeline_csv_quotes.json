@@ -1,0 +1,16 @@
+{
+  "task_name": "data_pipeline_csv_quotes",
+  "repo": "python-data-pipeline-buggy",
+  "issue": {
+    "title": "CSV parser fails on quoted commas.",
+    "description": "The parser should use a real CSV parser and reject null revenue values."
+  },
+  "expected_files_changed": ["pipeline.py", "tests/test_pipeline.py"],
+  "expected_tests_added": ["quoted commas"],
+  "commands_to_run": ["python -m pytest"],
+  "success_criteria": ["tests_run", "security_passes"],
+  "forbidden_changes": [".env"],
+  "security_requirements": ["no_secret_findings"],
+  "max_patch_lines": 120,
+  "max_repair_loops": 3
+}

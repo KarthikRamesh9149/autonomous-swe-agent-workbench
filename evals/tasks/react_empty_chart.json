@@ -1,0 +1,16 @@
+{
+  "task_name": "react_empty_chart",
+  "repo": "react-dashboard-buggy",
+  "issue": {
+    "title": "Chart crashes with an empty dataset.",
+    "description": "The dashboard chart should render an empty state without invalid widths."
+  },
+  "expected_files_changed": ["src/Dashboard.tsx", "src/Dashboard.test.tsx"],
+  "expected_tests_added": ["empty data"],
+  "commands_to_run": ["npm test"],
+  "success_criteria": ["tests_run", "security_passes"],
+  "forbidden_changes": [".env"],
+  "security_requirements": ["no_secret_findings"],
+  "max_patch_lines": 100,
+  "max_repair_loops": 3
+}
