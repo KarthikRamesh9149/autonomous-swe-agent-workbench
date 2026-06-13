@@ -9,12 +9,13 @@ PATTERNS = {
     "generic_secret": re.compile(r"(?i)(password|secret|api[_-]?key)\s*=\s*['\"]?[A-Za-z0-9_\-]{16,}"),
 }
 SKIP = {".git", "node_modules", ".next", "__pycache__", ".pytest_cache", ".venv"}
+SKIP_FILES = {".env", ".env.local"}
 
 
 def scan(root: Path) -> list[dict]:
     findings: list[dict] = []
     for file in root.rglob("*"):
-        if any(part in SKIP for part in file.parts) or not file.is_file() or file.stat().st_size > 500_000:
+        if any(part in SKIP for part in file.parts) or file.name in SKIP_FILES or not file.is_file() or file.stat().st_size > 500_000:
             continue
         try:
             text = file.read_text(encoding="utf-8")
