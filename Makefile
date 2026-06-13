@@ -23,6 +23,9 @@ seed:
 reset-demo-repos:
 	bash scripts/reset-demo-repos.sh
 
+reset-demo-repos-windows:
+	powershell -ExecutionPolicy Bypass -File scripts/reset-demo-repos.ps1
+
 backend-test:
 	cd $(BACKEND) && $(PYTHON) -m pytest
 

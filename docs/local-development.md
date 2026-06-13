@@ -19,3 +19,9 @@ If Python dependencies are missing, install with `python -m pip install -e "back
 If frontend dependencies are missing, run `npm install` in `frontend`.
 
 If demo repos drift, run `make reset-demo-repos`.
+
+On Windows without Bash, run:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts/reset-demo-repos.ps1
+```
