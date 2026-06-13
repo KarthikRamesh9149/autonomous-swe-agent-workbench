@@ -85,5 +85,6 @@ See:
 - [OpenAI](docs/openai.md)
 - [Evals](docs/evals.md)
 - [Local development](docs/local-development.md)
+- [Docker Compose](docs/docker-compose.md)
 - [Demo script](docs/demo-script.md)
 - [World-class checklist](docs/world-class-repo-checklist.md)
