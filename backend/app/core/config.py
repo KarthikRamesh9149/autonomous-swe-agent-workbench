@@ -31,7 +31,11 @@ class Settings(BaseSettings):
     enable_openai_smoke: bool = False
     repo_root: Path = Field(default_factory=lambda: Path(__file__).resolve().parents[3])
 
-    model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8", extra="ignore")
+    model_config = SettingsConfigDict(
+        env_file=(".env", "../.env"),
+        env_file_encoding="utf-8",
+        extra="ignore",
+    )
 
     @property
     def demo_repos_dir(self) -> Path:
