@@ -45,15 +45,17 @@ class OpenAIProvider(AIProvider):
         model = settings.openai_reasoning_model if purpose in {"plan", "patch", "repair"} else settings.openai_small_model
         if purpose == "review":
             model = settings.openai_review_model
-        response = self.client.responses.create(
-            model=model,
-            input=(
+        request: dict[str, Any] = {
+            "model": model,
+            "input": (
                 "Return compact JSON only. Do not include chain-of-thought. "
                 f"Purpose: {purpose}. Payload: {json.dumps(payload)[: settings.max_context_chars]}"
             ),
-            temperature=settings.openai_temperature,
-            max_output_tokens=settings.openai_max_output_tokens,
-        )
+            "max_output_tokens": settings.openai_max_output_tokens,
+        }
+        if not model.startswith("gpt-5"):
+            request["temperature"] = settings.openai_temperature
+        response = self.client.responses.create(**request)
         text = response.output_text.strip()
         return json.loads(text)
 
