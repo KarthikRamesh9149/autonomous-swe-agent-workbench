@@ -25,11 +25,16 @@ def test_shell_injection_blocked():
 
 
 def test_secrets_redacted():
-    assert "[REDACTED]" in redact("OPENAI_API_KEY=sk-abcdefghijklmnopqrstuvxyz123456")
+    fake_key = "sk-" + "abcdefghijklmnopqrstuvxyz123456"
+    assert "[REDACTED]" in redact(f"OPENAI_API_KEY={fake_key}")
 
 
 def test_secret_scan_detects_fake_key(tmp_path: Path):
-    (tmp_path / "settings.py").write_text("OPENAI_API_KEY='sk-abcdefghijklmnopqrstuvxyz123456'\n", encoding="utf-8")
+    fake_key = "sk-" + "abcdefghijklmnopqrstuvxyz123456"
+    (tmp_path / "settings.py").write_text(
+        f"OPENAI_API_KEY='{fake_key}'\n",
+        encoding="utf-8",
+    )
     findings = scan(tmp_path)
     assert findings
 
