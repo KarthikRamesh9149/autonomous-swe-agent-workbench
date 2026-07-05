@@ -208,16 +208,3 @@ The repository has been verified locally with:
 - [World-class checklist](docs/world-class-repo-checklist.md)
 - [GitHub publishing](docs/github-publishing.md)
 
-## What Is Intentionally Out Of Scope
-
-- Cloud deployment
-- Real GitHub write integration
-- Auto-merge
-- Arbitrary shell execution
-- Unrestricted network access from the agent
-- Kubernetes or Terraform
-- Managed backend platforms
-
-## Contribution Visibility
-
-GitHub contribution graph visibility depends on commits being pushed to GitHub with an author email associated with the GitHub account, plus GitHub’s repository and branch qualification rules.
