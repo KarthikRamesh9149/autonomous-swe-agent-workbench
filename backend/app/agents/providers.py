@@ -11,6 +11,15 @@ class AIProvider:
     def structured(self, purpose: str, payload: dict[str, Any]) -> dict[str, Any]:
         raise NotImplementedError
 
+    def generate_patch(self, payload: dict[str, Any]) -> str | None:
+        """Return a unified diff that fixes the issue, or None if this provider
+        has no code model. Subclasses that can synthesize code override this."""
+        return None
+
+    def repair_patch(self, payload: dict[str, Any], failure_output: str) -> str | None:
+        """Return a follow-up unified diff given failing test output, or None."""
+        return None
+
 
 class MockProvider(AIProvider):
     def structured(self, purpose: str, payload: dict[str, Any]) -> dict[str, Any]:
@@ -58,6 +67,38 @@ class OpenAIProvider(AIProvider):
         response = self.client.responses.create(**request)
         text = response.output_text.strip()
         return json.loads(text)
+
+    def _diff(self, instruction: str, payload: dict[str, Any]) -> str | None:
+        settings = get_settings()
+        request: dict[str, Any] = {
+            "model": settings.openai_reasoning_model,
+            "input": (
+                f"{instruction} Return ONLY a valid unified git diff (no prose, no code "
+                f"fences). Keep the change minimal and add or update a regression test. "
+                f"Context: {json.dumps(payload)[: settings.max_context_chars]}"
+            ),
+            "max_output_tokens": settings.openai_max_output_tokens,
+        }
+        if not settings.openai_reasoning_model.startswith("gpt-5"):
+            request["temperature"] = settings.openai_temperature
+        text = self.client.responses.create(**request).output_text.strip()
+        if text.startswith("```"):
+            text = text.strip("`")
+            text = text[text.find("diff ") :] if "diff " in text else text
+        return text or None
+
+    def generate_patch(self, payload: dict[str, Any]) -> str | None:
+        return self._diff(
+            "You are a senior engineer. Produce a patch that fixes the described issue.",
+            payload,
+        )
+
+    def repair_patch(self, payload: dict[str, Any], failure_output: str) -> str | None:
+        return self._diff(
+            "Your previous patch did not make the tests pass. Given the failing test "
+            f"output, produce a corrected patch. Failing output:\n{failure_output[:4000]}",
+            payload,
+        )
 
 
 def get_ai_provider(force_mock: bool = False) -> AIProvider:

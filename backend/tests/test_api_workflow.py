@@ -1,9 +1,11 @@
 from pathlib import Path
 
+from tests.conftest import make_user
+
 
 def auth_headers(client, role: str = "engineer") -> dict[str, str]:
     email = f"{role}@example.com"
-    client.post("/auth/register", json={"email": email, "password": "local-demo-password", "role": role})
+    make_user(email, role)
     token = client.post(
         "/auth/login",
         json={"email": email, "password": "local-demo-password"},
