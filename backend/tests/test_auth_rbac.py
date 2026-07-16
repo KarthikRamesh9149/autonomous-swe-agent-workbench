@@ -1,9 +1,12 @@
 from app.db.models import AuditLog
 from app.db.session import SessionLocal
+from tests.conftest import make_user
 
 
 def register_and_login(client, email="engineer@example.com", role="engineer"):
-    client.post("/auth/register", json={"email": email, "password": "local-demo-password", "role": role})
+    # Roles can't be self-assigned via /auth/register, so provision the user
+    # with the requested role through the trusted helper, then log in.
+    make_user(email, role)
     response = client.post("/auth/login", json={"email": email, "password": "local-demo-password"})
     assert response.status_code == 200
     return response.json()["access_token"]

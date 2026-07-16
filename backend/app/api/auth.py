@@ -13,7 +13,10 @@ router = APIRouter(prefix="/auth", tags=["auth"])
 def register(payload: UserCreate, db: Db) -> User:
     if db.query(User).filter_by(email=payload.email).first():
         raise HTTPException(status_code=409, detail="Email already registered")
-    user = User(email=payload.email, hashed_password=hash_password(payload.password), role=payload.role)
+    # Self-service registration always creates the least-privileged role. A
+    # client-supplied role is ignored so it cannot escalate to admin/reviewer;
+    # elevating a user is an admin-only operation.
+    user = User(email=payload.email, hashed_password=hash_password(payload.password), role="viewer")
     db.add(user)
     db.flush()
     audit(db, user.id, "auth.register", "user", user.id)
