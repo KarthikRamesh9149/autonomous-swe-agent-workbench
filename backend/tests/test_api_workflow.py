@@ -1,15 +1,17 @@
 from pathlib import Path
 
+from app.core.security import create_access_token
+from app.db.models import User
+from app.db.session import SessionLocal
 from tests.conftest import make_user
 
 
 def auth_headers(client, role: str = "engineer") -> dict[str, str]:
     email = f"{role}@example.com"
     make_user(email, role)
-    token = client.post(
-        "/auth/login",
-        json={"email": email, "password": "local-demo-password"},
-    ).json()["access_token"]
+    with SessionLocal() as db:
+        user = db.query(User).filter_by(email=email).one()
+        token = create_access_token(user.id, user.role)
     return {"Authorization": f"Bearer {token}"}
 
 

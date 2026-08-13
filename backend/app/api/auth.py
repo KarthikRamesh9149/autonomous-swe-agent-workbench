@@ -1,9 +1,10 @@
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, HTTPException, Response
 
 from app.api.deps import CurrentUser, Db
+from app.core.config import get_settings
 from app.core.security import create_access_token, hash_password, verify_password
 from app.db.models import User
-from app.schemas.api import LoginRequest, TokenResponse, UserCreate, UserOut
+from app.schemas.api import LoginRequest, UserCreate, UserOut
 from app.services.audit import audit
 
 router = APIRouter(prefix="/auth", tags=["auth"])
@@ -25,14 +26,36 @@ def register(payload: UserCreate, db: Db) -> User:
     return user
 
 
-@router.post("/login", response_model=TokenResponse)
-def login(payload: LoginRequest, db: Db) -> TokenResponse:
+@router.post("/login", response_model=UserOut)
+def login(payload: LoginRequest, response: Response, db: Db) -> User:
     user = db.query(User).filter_by(email=payload.email).first()
     if user is None or not verify_password(payload.password, user.hashed_password):
         raise HTTPException(status_code=401, detail="Invalid email or password")
     audit(db, user.id, "auth.login", "user", user.id)
     db.commit()
-    return TokenResponse(access_token=create_access_token(user.id, user.role))
+    settings = get_settings()
+    response.set_cookie(
+        key=settings.session_cookie_name,
+        value=create_access_token(user.id, user.role),
+        max_age=settings.access_token_expire_minutes * 60,
+        httponly=True,
+        secure=settings.session_cookie_secure,
+        samesite="strict",
+        path="/",
+    )
+    return user
+
+
+@router.post("/logout", status_code=204)
+def logout(response: Response) -> None:
+    settings = get_settings()
+    response.delete_cookie(
+        key=settings.session_cookie_name,
+        httponly=True,
+        secure=settings.session_cookie_secure,
+        samesite="strict",
+        path="/",
+    )
 
 
 @router.get("/me", response_model=UserOut)

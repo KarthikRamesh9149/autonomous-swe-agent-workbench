@@ -1,210 +1,124 @@
 # Autonomous SWE Agent Workbench
 
-Controlled OpenAI-powered autonomous software-engineering agent workbench with sandboxing, tests, repair loops, security scans, evals, and human approval.
+[![CI](https://github.com/KarthikRamesh9149/autonomous-swe-agent-workbench/actions/workflows/ci.yml/badge.svg)](https://github.com/KarthikRamesh9149/autonomous-swe-agent-workbench/actions/workflows/ci.yml)
 
-![CI](https://github.com/KarthikRamesh9149/autonomous-swe-agent-workbench/actions/workflows/ci.yml/badge.svg)
+A local-first, approval-gated workbench for evaluating and operating software-engineering agents. It combines repository inspection, constrained command execution, patch validation, deterministic evaluation, audit trails, and human review in one reproducible stack.
 
-![Autonomous SWE Agent Workbench dashboard](docs/assets/dashboard.png)
+![Workbench dashboard](docs/assets/dashboard.png)
 
-## What This Is
+## What it demonstrates
 
-Autonomous SWE Agent Workbench is a local-first platform for running AI software-engineering agents inside a controlled engineering workflow. It takes a GitHub-style issue, inspects a local repository, selects relevant files, plans a fix, generates tests and a patch, runs commands through a sandbox allowlist, performs repair loops, scans for security issues, produces a PR summary and AI review, then waits for human approval.
+- A FastAPI control plane and Next.js operator UI backed by PostgreSQL.
+- Admin, engineer, reviewer, and viewer roles enforced at the API boundary.
+- Short-lived JWT sessions in `HttpOnly`, `SameSite=Strict` cookies; browser code never stores bearer credentials.
+- Repository import, task intake, test/security runs, patch review, and explicit approval decisions.
+- A command allowlist, bounded output and timeouts, patch path validation, secret detection, and audit events.
+- Deterministic mock-agent workflows and golden evals that run without credentials, network calls, or API spend.
+- An optional OpenAI provider for operator-initiated experiments.
 
-This is not an “AI writes code” toy. The repository includes a real FastAPI backend, Next.js frontend, PostgreSQL/Redis local stack, runnable buggy demo repositories, deterministic evals, quality gates, CI, security documentation, and a tested OpenAI integration path.
-
-## Why It Exists
-
-Autonomous coding agents need guardrails. A useful SWE agent platform must answer:
-
-- What repository and files did the agent inspect?
-- What commands was it allowed to run?
-- What tests were added or executed?
-- Did the patch apply cleanly?
-- Were secrets or critical security issues introduced?
-- What did the agent decide at each step?
-- Who approved or rejected the result?
-
-This workbench makes those answers traceable.
-
-## Core Capabilities
-
-- JWT authentication with admin, engineer, reviewer, and viewer roles.
-- Local repository import and file-tree/content APIs.
-- Four runnable intentionally buggy demo repositories.
-- Agent workflow with issue intake, scan, relevance ranking, test writing, planning, patching, repair, security, PR summary, code review, and approval gate.
-- OpenAI provider for real local demos.
-- Deterministic mock provider for tests, CI, and offline demos.
-- Sandbox command runner with allowlisted command families, timeout handling, output limits, redaction, and blocked-command audit behavior.
-- Patch validation for path traversal, secret files, lockfiles, oversized patches, and out-of-repo writes.
-- Local secret scanning and security-run storage.
-- Eval suite with golden demo cases and quality metrics.
-- Next.js operator UI for dashboard, repositories, tasks, traces, diffs, tests, repair loops, security, review, evals, audit logs, and metrics.
-- Docker Compose local stack.
-- GitHub Actions CI that runs without OpenAI credentials.
+This is a controlled local workbench, not a hardened multi-tenant execution service. The process sandbox reduces accidental and common malicious actions but is not a VM, container escape boundary, or substitute for disposable workers.
 
 ## Architecture
 
 ```mermaid
 flowchart LR
-  UI["Next.js Operator UI"] --> API["FastAPI API"]
-  API --> DB[("PostgreSQL")]
-  API --> Redis[("Redis")]
-  API --> Agent["Agent Orchestrator"]
-  Agent --> AI["OpenAI Provider or Mock Provider"]
-  Agent --> Sandbox["Sandbox Command Runner"]
-  Sandbox --> Repo["Selected Local Repository"]
-  Agent --> Patch["Patch Validator and Applier"]
-  Agent --> Security["Secret and Security Scanner"]
-  Agent --> Review["Human Approval Gate"]
+  Browser["Next.js operator UI"] -->|"HttpOnly session cookie"| API["FastAPI control plane"]
+  API --> DB[(PostgreSQL)]
+  API --> Audit["Audit and task events"]
+  API --> Agent["Bounded agent workflow"]
+  Agent --> Provider["Mock or OpenAI provider"]
+  Agent --> Sandbox["Command and patch controls"]
+  Sandbox --> Repo["Selected local repository"]
+  Agent --> Gate["Tests + security + human approval"]
 ```
 
-## Agent Workflow
+Redis is included in Compose for queue-oriented evolution; the current workflow executes synchronously. This distinction is intentional and avoids claiming production worker semantics that are not implemented.
 
-```mermaid
-flowchart TD
-  Issue["Issue Intake"] --> Scan["Repository Scan"]
-  Scan --> Rank["File Relevance Ranking"]
-  Rank --> Reproduce["Bug Reproducer"]
-  Reproduce --> Tests["Test Writer"]
-  Tests --> Plan["Implementation Planner"]
-  Plan --> Patch["Patch Generator"]
-  Patch --> Apply["Controlled Patch Apply"]
-  Apply --> RunTests["Sandboxed Test Runner"]
-  RunTests --> Repair["Bounded Repair Loop"]
-  Repair --> Security["Security Scan"]
-  Security --> Summary["PR Summary"]
-  Summary --> Review["AI Code Review"]
-  Review --> Approval["Human Approval Gate"]
-```
+## Security boundary
 
-## Quickstart
+The API fails at startup unless `JWT_SECRET_KEY` is supplied with at least 32 characters. There is no source-code fallback. Production-like environments also require secure cookies. Login returns user metadata and sets the session cookie; it does not expose the JWT to browser JavaScript. Self-registration always creates a viewer, while privileged roles require trusted database provisioning.
+
+Route permissions separate task mutation, agent execution, tests, security scans, review decisions, audit access, metrics, eval execution, and patch export. A role change invalidates an older token because the signed claim is checked against the current database role.
+
+Primary threats and controls:
+
+| Threat | Control | Residual risk |
+| --- | --- | --- |
+| Credential theft through XSS | `HttpOnly` cookie; no `localStorage` bearer token | A compromised same-origin app can still act as the user |
+| CSRF | `SameSite=Strict` session cookie and explicit CORS origins | Deployments that change site topology must reassess cookie policy |
+| Privilege escalation | Viewer-only registration and permission dependencies on sensitive routes | Database administrators remain trusted |
+| Arbitrary command execution | Parsed allowlist, blocked patterns, timeout and output caps | Local process isolation is weaker than disposable VMs |
+| Repository escape | Resolved paths, patch traversal checks, protected-file rules | Parser and platform edge cases remain in scope for testing |
+| Secret leakage | Local secret scan, redaction, `.env` exclusion | Novel secret formats may evade pattern matching |
+| Unsafe autonomous publication | Patch remains local and requires a human approval decision | An operator can still approve a harmful change |
+
+See [docs/security.md](docs/security.md) and [docs/sandboxing.md](docs/sandboxing.md) for implementation details.
+
+## Local setup
+
+Prerequisites: Docker with Compose, or Python 3.11+ and Node.js 22+ for split-process development.
 
 ```bash
 cp .env.example .env
-# Add OPENAI_API_KEY to .env for real OpenAI local runs.
+python3 -c "import secrets; print(secrets.token_urlsafe(48))"
+# Paste the generated value into JWT_SECRET_KEY in .env.
+# Keep AI_PROVIDER=mock for an offline, zero-cost run.
 make up
 make migrate
-make seed
 ```
 
-Open:
+Open `http://localhost:3000`; the liveness probe is `http://localhost:8000/health`.
 
-- Frontend: `http://localhost:3000`
-- Backend health: `http://localhost:8000/health`
+Demo accounts are not created by default. To provision the four local-only demo roles, explicitly set `ENABLE_DEMO_SEED=true` and a unique `DEMO_SEED_PASSWORD` of at least 12 characters in `.env`, then run `make seed`. The seed guard refuses this mode outside `APP_ENV=local`. Never reuse that password elsewhere.
 
-Seeded users use the local demo password `local-demo-password`:
+## Provider and cost controls
 
-- `admin@example.com`
-- `engineer@example.com`
-- `reviewer@example.com`
-- `viewer@example.com`
+`AI_PROVIDER=mock` is the default recommended path for tests, CI, demonstrations, and evals. It is deterministic and makes no paid calls. OpenAI mode is opt-in: set `AI_PROVIDER=openai`, configure `OPENAI_API_KEY` only in the local environment, choose models, and bound `OPENAI_MAX_OUTPUT_TOKENS` and repair loops. Provider-reported token counts and costs are estimates, not billing records. No OpenAI call is required by `make verify`.
 
-## Port Overrides
+## Verification
 
-If ports are already occupied, Docker Compose supports overrides:
-
-```powershell
-$env:FRONTEND_PORT="3002"
-$env:BACKEND_PORT="8002"
-$env:POSTGRES_PORT="55432"
-$env:REDIS_PORT="56379"
-$env:NEXT_PUBLIC_API_BASE_URL="http://localhost:8002"
-docker compose up --build -d
+```bash
+make backend-lint
+make backend-typecheck
+make backend-test
+make frontend-typecheck
+make frontend-build
+make evals
+make security-scan
+make quality-gate
+make verify
 ```
 
-## Common Commands
+The backend suite includes authentication, cookie, role, patch, sandbox, workflow, provider-seam, and eval coverage. The frontend build is a production compilation gate. CI runs only mock-provider paths and has read-only repository permissions. A green suite establishes the tested controls in this repository; it does not establish multi-tenant sandbox isolation or production readiness.
 
-| Command | Purpose |
+## Operations
+
+- Keep `.env` outside version control and rotate `JWT_SECRET_KEY` through the deployment secret store. Rotation invalidates existing sessions.
+- Terminate TLS before enabling any non-local deployment and set `SESSION_COOKIE_SECURE=true`.
+- Restrict `CORS_ORIGINS` to the exact UI origins; do not use wildcards with credentials.
+- Back up PostgreSQL and retained task/audit artifacts according to local policy.
+- Monitor authentication failures, forbidden decisions, sandbox blocks, test failures, security findings, and approval events.
+- Treat repository mounts and model outputs as untrusted. Run higher-risk workloads in disposable, network-restricted workers.
+- Roll back application code and database migrations together; do not reuse an old JWT secret after suspected compromise.
+
+## Repository map
+
+| Path | Responsibility |
 | --- | --- |
-| `make up` | Start frontend, backend, Postgres, and Redis |
-| `make down` | Stop local services |
-| `make migrate` | Run Alembic migrations |
-| `make seed` | Seed users and demo repository metadata |
-| `make reset-demo-repos` | Restore demo repos to buggy baseline |
-| `make backend-test` | Run backend tests |
-| `make backend-lint` | Run Ruff |
-| `make backend-typecheck` | Run mypy |
-| `make frontend-typecheck` | Run TypeScript checks |
-| `make frontend-build` | Build Next.js |
-| `make demo-agent-checkout` | Run checkout golden demo in mock mode |
-| `make evals` | Run deterministic eval suite |
-| `make quality-gate` | Run quality gates |
-| `make openai-smoke` | Run a real OpenAI structured-output smoke check |
-| `make verify` | Run the full local verification suite |
+| `backend/app/api` | HTTP routes, authentication dependencies, and permission gates |
+| `backend/app/agents` | Mock/OpenAI provider seams and bounded workflow |
+| `backend/app/sandbox` | Controlled command execution |
+| `backend/app/security` | Secret and repository security scanning |
+| `backend/app/evals` | Deterministic evaluation suite and quality gate |
+| `frontend/app` | Operator workflows and session-based login |
+| `demo-repos` | Intentionally buggy, resettable evaluation fixtures |
+| `docs` | Architecture, security, development, eval, and operations notes |
 
-## OpenAI Mode
+## Non-goals
 
-Local demos are designed to use OpenAI:
+- Unattended merges, pushes, or production deployments.
+- A cryptographic or kernel-grade sandbox.
+- Multi-tenant identity federation, billing, or hosted control-plane operations.
+- Guaranteed correctness of model-generated patches.
 
-```env
-AI_PROVIDER=openai
-OPENAI_API_KEY=...
-OPENAI_SMALL_MODEL=gpt-5-nano
-OPENAI_REASONING_MODEL=gpt-5
-OPENAI_REVIEW_MODEL=gpt-5-mini
-```
-
-Tests and CI force mock mode so no cloud key is required. The smoke command prints the structured model response but never prints the API key.
-
-## Mock Mode
-
-Mock mode is deterministic and used for:
-
-- backend tests
-- GitHub Actions CI
-- offline demos
-- eval suite
-- quality gate
-
-This keeps the repository verifiable without network access or API spend.
-
-## Demo Repositories
-
-| Repository | Stack | Intentional bugs |
-| --- | --- | --- |
-| `fastapi-todo-buggy` | FastAPI + pytest | todo update/delete/pagination/auth issues |
-| `nextjs-checkout-buggy` | TypeScript + Vitest | discount/tax/shipping/coupon issues |
-| `python-data-pipeline-buggy` | Python + pytest | CSV quoting/null/date/duplicate issues |
-| `react-dashboard-buggy` | React + TypeScript + Vitest | empty chart/filter/a11y/loading issues |
-
-## Security Model
-
-The sandbox accepts parsed command arrays from a strict allowlist. It blocks destructive commands, network fetch tools, SSH tools, privilege changes, Docker-in-sandbox execution, package installs from agent-generated commands, environment dumping, `.env` reads, and unsafe shell operators.
-
-Patch validation blocks path traversal, secret files, lockfile changes, oversized patches, and out-of-repo writes. Security scanning redacts common secret patterns and records findings for review.
-
-Known limitation: this is a local process sandbox for controlled demos, not a hardened multi-tenant VM boundary.
-
-## Verification Evidence
-
-The repository has been verified locally with:
-
-- Docker Compose build and full stack startup.
-- Alembic migration inside the backend container.
-- Seed script inside the backend container.
-- Backend health check through Compose.
-- Frontend dashboard check through Compose.
-- Playwright screenshot capture of `/dashboard`.
-- Backend lint, typecheck, and tests.
-- Frontend typecheck and production build.
-- Mock eval suite.
-- Quality gate.
-- Secret scan.
-- Repository hygiene scan.
-- GitHub Actions CI on the pushed branch.
-
-## Documentation
-
-- [Architecture](docs/architecture.md)
-- [Agent workflow](docs/agent-workflow.md)
-- [Sandboxing](docs/sandboxing.md)
-- [Security](docs/security.md)
-- [OpenAI](docs/openai.md)
-- [Evals](docs/evals.md)
-- [Local development](docs/local-development.md)
-- [Docker Compose](docs/docker-compose.md)
-- [Demo script](docs/demo-script.md)
-- [Final verification](docs/final-verification.md)
-- [World-class checklist](docs/world-class-repo-checklist.md)
-- [GitHub publishing](docs/github-publishing.md)
-
+Contributions should include focused tests, preserve the mock-only CI path, and document any change to a trust boundary. See [CONTRIBUTING.md](CONTRIBUTING.md).

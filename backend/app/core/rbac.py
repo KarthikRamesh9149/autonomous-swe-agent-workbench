@@ -1,9 +1,9 @@
 ROLE_PERMISSIONS: dict[str, set[str]] = {
     "admin": {
-        "repo:import", "task:create", "agent:run", "test:run", "security:run",
+        "repo:import", "task:create", "task:update", "agent:run", "test:run", "security:run",
         "review:decide", "audit:view", "metrics:view", "eval:run", "patch:export",
     },
-    "engineer": {"repo:import", "task:create", "agent:run", "test:run", "security:run", "patch:export"},
+    "engineer": {"repo:import", "task:create", "task:update", "agent:run", "test:run", "security:run", "patch:export"},
     "reviewer": {"review:decide", "patch:export"},
     "viewer": set(),
 }

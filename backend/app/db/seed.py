@@ -10,8 +10,6 @@ from app.db.session import SessionLocal, engine
 from app.services.repo_scanner import scan_repository
 
 pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
-DEMO_PASSWORD = "local-demo-password"
-
 USERS = [
     ("admin@example.com", "admin"),
     ("engineer@example.com", "engineer"),
@@ -21,9 +19,12 @@ USERS = [
 
 
 def seed_users(db: Session) -> None:
+    settings = get_settings()
+    if not settings.enable_demo_seed:
+        return
     for email, role in USERS:
         if not db.query(User).filter_by(email=email).first():
-            db.add(User(email=email, role=role, hashed_password=pwd_context.hash(DEMO_PASSWORD)))
+            db.add(User(email=email, role=role, hashed_password=pwd_context.hash(settings.demo_seed_password)))
 
 
 def seed_repositories(db: Session) -> None:

@@ -12,6 +12,8 @@ jobs:
   verify:
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    env:
+      JWT_SECRET_KEY: ci-only-jwt-secret-key-with-at-least-32-characters
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
@@ -41,6 +43,12 @@ jobs:
         working-directory: frontend
       - name: Frontend build
         run: npm run build
+        working-directory: frontend
+      - name: Install Playwright browser
+        run: npx playwright install --with-deps chromium
+        working-directory: frontend
+      - name: Browser authentication security gate
+        run: npm run e2e
         working-directory: frontend
       - name: Mock evals and quality gate
         run: |

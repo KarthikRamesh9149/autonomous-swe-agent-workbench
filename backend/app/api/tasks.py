@@ -51,7 +51,7 @@ def get_task(task_id: str, db: Db, _: CurrentUser) -> Task:
 
 
 @router.patch("/{task_id}", response_model=TaskOut)
-def update_task(task_id: str, payload: TaskUpdate, db: Db, user: CurrentUser) -> Task:
+def update_task(task_id: str, payload: TaskUpdate, db: Db, user=Depends(require_permission("task:update"))) -> Task:
     task = get_task(task_id, db, user)
     if payload.status:
         task.status = payload.status
@@ -199,8 +199,8 @@ def request_changes(task_id: str, payload: ReviewRequest, db: Db, user=Depends(r
 
 
 @router.post("/{task_id}/export-patch")
-def export_patch(task_id: str, db: Db, _: CurrentUser) -> dict:
-    return diff(task_id, db, _)
+def export_patch(task_id: str, db: Db, user=Depends(require_permission("patch:export"))) -> dict:
+    return diff(task_id, db, user)
 
 
 @router.post("/{task_id}/reset-repo")

@@ -1,7 +1,7 @@
 from functools import lru_cache
 from pathlib import Path
 
-from pydantic import Field
+from pydantic import Field, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -9,9 +9,13 @@ class Settings(BaseSettings):
     app_env: str = "local"
     database_url: str = "sqlite:///./workbench.db"
     redis_url: str = "redis://localhost:6379/0"
-    jwt_secret_key: str = "change-me-for-local-development"
+    jwt_secret_key: str
     jwt_algorithm: str = "HS256"
     access_token_expire_minutes: int = 120
+    session_cookie_name: str = "workbench_session"
+    session_cookie_secure: bool = False
+    enable_demo_seed: bool = False
+    demo_seed_password: str = ""
     cors_origins: str = "http://localhost:3000"
     ai_provider: str = "openai"
     openai_api_key: str = ""
@@ -36,6 +40,23 @@ class Settings(BaseSettings):
         env_file_encoding="utf-8",
         extra="ignore",
     )
+
+    @model_validator(mode="after")
+    def validate_security_settings(self) -> "Settings":
+        if len(self.jwt_secret_key) < 32:
+            raise ValueError("JWT_SECRET_KEY must contain at least 32 characters")
+        if self.jwt_algorithm != "HS256":
+            raise ValueError("JWT_ALGORITHM must be HS256")
+        if self.enable_demo_seed and self.app_env.lower() != "local":
+            raise ValueError("ENABLE_DEMO_SEED is only permitted when APP_ENV=local")
+        if self.enable_demo_seed and len(self.demo_seed_password) < 12:
+            raise ValueError("DEMO_SEED_PASSWORD must contain at least 12 characters")
+        if self.app_env.lower() != "local" and not self.session_cookie_secure:
+            raise ValueError("SESSION_COOKIE_SECURE must be enabled outside local development")
+        origins = {origin.strip() for origin in self.cors_origins.split(",")}
+        if "*" in origins:
+            raise ValueError("CORS_ORIGINS cannot contain a wildcard when cookies are enabled")
+        return self
 
     @property
     def demo_repos_dir(self) -> Path:

@@ -6,6 +6,7 @@ from fastapi.testclient import TestClient
 
 os.environ.setdefault("DATABASE_URL", "sqlite:///./test-workbench.db")
 os.environ.setdefault("AI_PROVIDER", "mock")
+os.environ.setdefault("JWT_SECRET_KEY", "test-only-jwt-secret-key-with-at-least-32-characters")
 
 from app.core.security import hash_password
 from app.db.base import Base
